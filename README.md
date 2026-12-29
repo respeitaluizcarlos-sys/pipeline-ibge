@@ -1,42 +1,25 @@
-import sqlite3
-from pathlib import Path
+# Pipeline de dados: população do Brasil (IBGE)
 
-import pandas as pd
-import requests
+Pipeline em Python que coleta estimativas de população na API do IBGE, trata os dados, salva em SQLite e gera uma análise por estado.
 
-URL = (
-    "https://servicodados.ibge.gov.br/api/v3/agregados/6579"
-    "/periodos/-1/variaveis/9324?localidades=N6[all]"
-)
+## Etapas
+1. **Extração:** consulta à API de agregados do IBGE.
+2. **Transformação:** separa município e UF e converte a população em número.
+3. **Carga:** grava a tabela em um banco SQLite.
+4. **Análise:** agrupa por estado com SQL e gera um gráfico.
 
+## Resultados (estimativa de 2026)
+![População por estado](images/populacao_estados.png)
 
-def extrair():
-    resposta = requests.get(URL, timeout=60)
-    resposta.raise_for_status()
-    return resposta.json()
+- Foram coletados 5.571 municípios, somando cerca de 214,2 milhões de habitantes.
+- São Paulo concentra cerca de 21,6% da população.
+- SP, MG e RJ juntos somam cerca de 39,6%.
+- Roraima é o estado menos populoso, com cerca de 761 mil habitantes.
 
+## Como executar
 
-def transformar(dados):
-    linhas = []
-    for item in dados[0]["resultados"][0]["series"]:
-        municipio, uf = item["localidade"]["nome"].rsplit(" - ", 1)
-        for ano, valor in item["serie"].items():
-            linhas.append(
-                {"municipio": municipio, "uf": uf, "ano": ano, "populacao": valor}
-            )
-    tabela = pd.DataFrame(linhas)
-    tabela["populacao"] = pd.to_numeric(tabela["populacao"], errors="coerce")
-    return tabela.dropna()
-
-
-def carregar(tabela):
-    Path("data").mkdir(exist_ok=True)
-    con = sqlite3.connect("data/ibge.db")
-    tabela.to_sql("populacao", con, if_exists="replace", index=False)
-    con.close()
-
-
-tabela = transformar(extrair())
-carregar(tabela)
-print(f"{len(tabela)} municipios salvos")
-print(tabela.nlargest(10, "populacao").to_string(index=False))
+```
+pip install -r requirements.txt
+python src/pipeline.py
+python src/analise.py
+```

@@ -1,4 +1,5 @@
 import sqlite3
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -29,6 +30,7 @@ def transformar(dados):
 
 
 def carregar(tabela):
+    Path("data").mkdir(exist_ok=True)
     con = sqlite3.connect("data/ibge.db")
     tabela.to_sql("populacao", con, if_exists="replace", index=False)
     con.close()
